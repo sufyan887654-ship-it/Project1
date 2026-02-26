@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>METRIC CONVERTER | Pro Edition</title>
+    <style>
+        /* --- MIDNIGHT NEON THEME --- */
+        :root {
+            --bg-body: #09090b;
+            --bg-card: rgba(18, 18, 20, 0.7); /* Added transparency for glass effect */
+            --bg-input: #18181b;
+            --primary: #00ff9d;
+            --primary-glow: rgba(0, 255, 157, 0.4);
+            --text-main: #e4e4e7;
+            --text-muted: #a1a1aa;
+            --border: rgba(39, 39, 42, 0.6);
+            --border-hover: #3f3f46;
+            --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: 'Courier New', Courier, monospace;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow: hidden; /* Prevent scroll during intro */
+            padding-bottom: 4rem;
+        }
+
+        /* Restores scrolling after intro */
+        body.loaded {
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        /* --- INTRO ANIMATION SCREEN --- */
+        #preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            z-index: 99999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            transition: opacity 0.8s ease-in-out, visibility 0.8s;
+        }
+
+        #preloader.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .intro-logo {
+            font-size: 3rem;
+            color: #fff;
+            font-weight: 800;
+            opacity: 0;
+            transform: scale(0.8);
+            animation: logoIntro 3.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            letter-spacing: -1px;
+            font-family: var(--font-main);
+        }
+
+        .intro-logo span {
+            color: var(--primary);
+            text-shadow: 0 0 20px var(--primary);
+        }
+
+        .intro-bar {
+            width: 0%;
+            height: 2px;
+            background: var(--primary);
+            margin-top: 20px;
+            box-shadow: 0 0 10px var(--primary);
+            animation: loadBar 2s 0.5s ease-in-out forwards;
+        }
+
+        @keyframes logoIntro {
+            0% { opacity: 0; transform: scale(0.5); filter: blur(10px); }
+            20% { opacity: 1; transform: scale(1.1); filter: blur(0px); }
+            40% { opacity: 1; transform: scale(1); text-shadow: 0 0 40px var(--primary-glow); }
+            80% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.2); filter: blur(5px); }
+        }
+
+        @keyframes loadBar {
+            0% { width: 0%; opacity: 0; }
+            20% { opacity: 1; }
+            100% { width: 100%; opacity: 0; }
+        }
+
+        /* --- ANIMATED BACKGROUND CANVAS --- */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- NAVIGATION --- */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(9, 9, 11, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 0;
+        }
+
+        .nav-container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+            text-decoration: none;
+            letter-spacing: -0.5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo span { color: var(--primary); }
+
+        nav ul {
+            display: flex;
+            gap: 4px;
+            list-style: none;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        nav a:hover {
+            color: var(--text-main);
+            background: rgba(255,255,255,0.05);
+        }
+
+        nav a.active {
+            background: rgba(0, 255, 157, 0.1);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* --- MAIN CONTENT --- */
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem;
+            position: relative;
+        }
+
+        section { display: none; animation: fadeIn 0.4s ease-out; }
+        section.active-section { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            letter-spacing: -1.5px;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #fff 0%, #888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.1;
+        }
+        
+        h2 {
+            font-size: 2rem;
+            letter-spacing: -0.5px;
+            margin-bottom: 2rem;
+            color: var(--text-main);
+            border-left: 4px solid var(--primary);
+            padding-left: 1rem;
+        }
+
+        .section-desc {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            margin-bottom: 3rem;
+            max-width: 700px;
+        }
+
+        /* --- HERO SECTION UPGRADE --- */
+        .hero-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+            min-height: 70vh;
+            position: relative;
+        }
+
+        .hero-text-content {
+            z-index: 2;
+        }
+
+        .hero-tagline {
+            display: inline-block;
+            background: rgba(0, 255, 157, 0.1);
+            border: 1px solid rgba(0, 255, 157, 0.2);
+            color: var(--primary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+        }
+
+        .cta-grid {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2.5rem;
+        }
+
+        .cta-btn {
+            padding: 0.9rem 1.8rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            text-decoration: none;
+            font-size: 0.95rem;
+        }
+
+        .cta-primary {
+            background: var(--primary);
+            color: #000;
+            border: none;
+            box-shadow: 0 0 20px rgba(0, 255, 157, 0.3);
+        }
+
+        .cta-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(0, 255, 157, 0.5);
+        }
+
+        .cta-secondary {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border);
+        }
+
+        .cta-secondary:hover { border-color: var(--primary); color: var(--primary); }
+
+        /* Floating Glass Card in Hero */
+        .hero-glass-card {
+            background: rgba(20, 20, 22, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        }
+
+        .mini-conv-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .mini-title { font-weight: 700; color: var(--text-main); }
+        .mini-badge { font-size: 0.7rem; background: #333; padding: 4px 8px; border-radius: 4px; color: var(--primary); }
+
+        .fact-box {
+            background: rgba(0, 0, 0, 0.3);
+            border-left: 3px solid var(--primary);
+            padding: 1rem;
+            margin-top: 2rem;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .fact-label { font-size: 0.75rem; color: var(--primary); text-transform: uppercase; font-weight: 700; margin-bottom: 0.5rem; display: block;}
+        .fact-text { font-size: 0.9rem; color: #ccc; line-height: 1.5; }
+        .fact-refresh { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.8rem; margin-top: 0.5rem; }
+        .fact-refresh:hover { color: var(--primary); }
+
+        /* Quick Nav Grid */
+        .quick-nav-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-top: 4rem;
+        }
+
+        .quick-nav-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 1.5rem 1rem;
+            border-radius: var(--radius-md);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .quick-nav-btn:hover {
+            border-color: var(--primary);
+            background: rgba(0, 255, 157, 0.05);
+            transform: translateY(-3px);
+        }
+
+        .quick-nav-btn i { font-size: 1.5rem; color: var(--primary); opacity: 0.8; }
+        .quick-nav-btn span { font-weight: 600; font-size: 0.9rem; }
+
+        /* --- CARDS & TABLES --- */
+        .glass-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3);
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .chart-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+            font-weight: 700;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+        }
+
+        th {
+            background: #000000;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-align: left;
+            padding: 1rem;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.03); }
+
+        .factor-cell {
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        /* --- CONVERTER STYLING --- */
+        .converter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+        }
+
+        .converter-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 2rem;
+            position: relative;
+            transition: border-color 0.2s;
+        }
+
+        .converter-card:hover { border-color: var(--border-hover); }
+
+        .conv-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text-main);
+        }
+
+        .input-group { margin-bottom: 1.5rem; }
+
+        .input-group label {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .custom-input, .custom-select {
+            width: 100%;
+            padding: 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+            color: var(--text-main);
+            transition: all 0.2s;
+            font-family: var(--font-main);
+        }
+
+        .custom-input:focus, .custom-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-glow);
+        }
+
+        .custom-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2300ff9d' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.2rem;
+        }
+
+        .result-display {
+            background: #000;
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            border-radius: 6px;
+            text-align: center;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        .result-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: var(--primary);
+            word-break: break-all;
+            margin-bottom: 0.25rem;
+            text-shadow: 0 0 10px rgba(0, 255, 157, 0.3);
+        }
+
+        .result-unit {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #222;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .copy-btn:hover { border-color: var(--primary); color: var(--text-main); }
+
+        .swap-icon {
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.2rem;
+        }
+        .swap-icon:hover { color: var(--primary); transform: rotate(180deg); }
+
+        /* --- ARTICLES & FAQ --- */
+        .article-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        .article-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 2rem;
+        }
+        
+        .article-header h3 { color: var(--primary); margin-bottom: 0.5rem; }
+        .article-body { color: #d4d4d8; line-height: 1.8; margin-top: 1rem;}
+
+        details {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+        
+        summary {
+            padding: 1.25rem;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-main);
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        summary::-webkit-details-marker { display: none; }
+        
+        summary::after {
+            content: '+';
+            color: var(--primary);
+            font-size: 1.5rem;
+            line-height: 0;
+        }
+
+        details[open] summary::after { content: '-'; }
+
+        .faq-answer {
+            padding: 0 1.25rem 1.25rem 1.25rem;
+            color: var(--text-muted);
+            line-height: 1.7;
+            border-top: 1px solid var(--border);
+        }
+
+        /* --- TOAST --- */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: var(--primary);
+            color: #000;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-weight: 600;
+            font-size: 14px;
+            box-shadow: 0 0 20px var(--primary-glow);
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 900px) {
+            .hero-wrapper { grid-template-columns: 1fr; gap: 3rem; text-align: center; }
+            .quick-nav-grid { grid-template-columns: repeat(2, 1fr); }
+            .hero-glass-card { max-width: 450px; margin: 0 auto; }
+            .intro-logo { font-size: 2rem; }
+        }
+        
+        @media (max-width: 768px) {
+            nav ul { display: none; flex-direction: column; width: 100%; padding: 1rem; background: var(--bg-card); position: absolute; top: 100%; left: 0; border-top: 1px solid var(--border); }
+            nav ul.show { display: flex; }
+            .menu-toggle { display: block; background: none; border: none; font-size: 1.5rem; color: var(--text-main); cursor: pointer; }
+            h1 { font-size: 2.5rem; }
+            .cta-grid { flex-direction: column; }
+        }
+        
+        .menu-toggle { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- PRELOADER / INTRO SCREEN -->
+    <div id="preloader">
+        <div class="intro-logo"><span>⚡</span> METRIC CONVERSIONS</div>
+        <div class="intro-bar"></div>
+    </div>
+
+    <!-- Animated Background -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Header -->
+    <header>
+        <div class="nav-container">
+            <a class="logo" onclick="navigateTo('home')">
+                <span>⚡</span> METRIC CONVERSIONS
+            </a>
+            <button class="menu-toggle" onclick="toggleMenu()">☰</button>
+            <nav>
+                <ul id="nav-list">
+                    <li><a onclick="navigateTo('home')" class="active">Home</a></li>
+                    <li><a onclick="navigateTo('chart')">Charts</a></li>
+                    <li><a onclick="navigateTo('converters')">Converters</a></li>
+                    <li><a onclick="navigateTo('learn')">Knowledge</a></li>
+                    <li><a onclick="navigateTo('faq')">FAQ</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main-content">
+        
+        <!-- HOME SECTION -->
+        <section id="home" class="active-section">
+            <div class="hero-wrapper">
+                <!-- Left Side: Text -->
+                <div class="hero-text-content">
+                    <span class="hero-tagline">Pro Engineering Tools</span>
+                    <h1>Precision Measurement.<br>Zero Friction.</h1>
+                    <p class="section-desc" style="margin-bottom: 0;">
+                        The advanced conversion suite for engineers, scientists, and students. Dark mode interface designed for focus and speed.
+                    </p>
+                    
+                    <div class="cta-grid">
+                        <a class="cta-btn cta-primary" onclick="navigateTo('converters')">Start Converting</a>
+                        <a class="cta-btn cta-secondary" onclick="navigateTo('chart')">View Data Tables</a>
+                    </div>
+                </div>
+
+                <!-- Right Side: Floating Glass Card -->
+                <div>
+                    <div class="hero-glass-card">
+                        <div class="mini-conv-header">
+                            <span class="mini-title">Quick Convert</span>
+                            <span class="mini-badge">Live</span>
+                        </div>
+                        
+                        <div class="input-group" style="margin-bottom: 1rem;">
+                            <label>Meters</label>
+                            <input type="number" id="hero-m-val" class="custom-input" oninput="heroConvert()" placeholder="Enter value" value="100">
+                        </div>
+
+                        <div style="text-align: center; margin: 10px 0; color: var(--primary);">↓</div>
+
+                        <div class="result-display" style="padding: 1rem;">
+                            <div id="hero-ft-res" class="result-value" style="font-size: 1.4rem;">328.084</div>
+                            <div class="result-unit">Feet</div>
+                        </div>
+
+                        <div class="fact-box">
+                            <span class="fact-label">💡 Did you know?</span>
+                            <p id="fact-text" class="fact-text">The meter was originally defined as one ten-millionth of the distance from the equator to the North Pole.</p>
+                            <button class="fact-refresh" onclick="newFact()">New Fact →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Navigation Grid Below Hero -->
+            <div class="quick-nav-grid">
+                <div class="quick-nav-btn" onclick="navigateTo('chart')">
+                    <i>📊</i>
+                    <span>Data Charts</span>
+                </div>
+                <div class="quick-nav-btn" onclick="navigateTo('converters')">
+                    <i>⚡</i>
+                    <span>Calculators</span>
+                </div>
+                <div class="quick-nav-btn" onclick="navigateTo('learn')">
+                    <i>📜</i>
+                    <span>Unit History</span>
+                </div>
+                <div class="quick-nav-btn" onclick="navigateTo('faq')">
+                    <i>💡</i>
+                    <span>Insights</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHARTS SECTION -->
+        <section id="chart">
+            <h2>Metric Conversion Data</h2>
+            <p class="section-desc">Standardized multiplying factors for accurate engineering calculations.</p>
+            
+            <div class="chart-grid">
+                <!-- Length -->
+                <div class="glass-card">
+                    <div class="chart-header">📏 Length</div>
+                    <table>
+                        <thead><tr><th>From Unit</th><th>To Unit</th><th>Factor</th></tr></thead>
+                        <tbody>
+                            <tr><td>Inches</td><td>Millimeters</td><td><span class="factor-cell">25.4</span></td></tr>
+                            <tr><td>Feet</td><td>Meters</td><td><span class="factor-cell">0.3048</span></td></tr>
+                            <tr><td>Yards</td><td>Meters</td><td><span class="factor-cell">0.9144</span></td></tr>
+                            <tr><td>Miles</td><td>Kilometers</td><td><span class="factor-cell">1.60934</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Area -->
+                <div class="glass-card">
+                    <div class="chart-header">📐 Area</div>
+                    <table>
+                        <thead><tr><th>From Unit</th><th>To Unit</th><th>Factor</th></tr></thead>
+                        <tbody>
+                            <tr><td>Sq Inches</td><td>Sq Millimeters</td><td><span class="factor-cell">645.16</span></td></tr>
+                            <tr><td>Sq Feet</td><td>Sq Meters</td><td><span class="factor-cell">0.092903</span></td></tr>
+                            <tr><td>Sq Yards</td><td>Sq Meters</td><td><span class="factor-cell">0.836127</span></td></tr>
+                            <tr><td>Acres</td><td>Hectares</td><td><span class="factor-cell">0.404686</span></td></tr>
+                            <tr><td>Sq Miles</td><td>Sq Kilometers</td><td><span class="factor-cell">2.58999</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Volume -->
+                <div class="glass-card">
+                    <div class="chart-header">🧊 Volume</div>
+                    <table>
+                        <thead><tr><th>From Unit</th><th>To Unit</th><th>Factor</th></tr></thead>
+                        <tbody>
+                            <tr><td>Fl Ounces</td><td>Milliliters</td><td><span class="factor-cell">29.5735</span></td></tr>
+                            <tr><td>Gallons</td><td>Liters</td><td><span class="factor-cell">3.78541</span></td></tr>
+                            <tr><td>Cu Feet</td><td>Cu Meters</td><td><span class="factor-cell">0.0283168</span></td></tr>
+                            <tr><td>Cu Yards</td><td>Cu Meters</td><td><span class="factor-cell">0.764555</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mass -->
+                <div class="glass-card">
+                    <div class="chart-header">⚖️ Mass</div>
+                    <table>
+                        <thead><tr><th>From Unit</th><th>To Unit</th><th>Factor</th></tr></thead>
+                        <tbody>
+                            <tr><td>Ounces</td><td>Grams</td><td><span class="factor-cell">28.3495</span></td></tr>
+                            <tr><td>Pounds</td><td>Kilograms</td><td><span class="factor-cell">0.453592</span></td></tr>
+                            <tr><td>Short Tons</td><td>Metric Tons</td><td><span class="factor-cell">0.907185</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Temp -->
+                <div class="glass-card">
+                    <div class="chart-header">🌡️ Temperature</div>
+                    <table>
+                        <thead><tr><th>From</th><th>To</th><th>Operation</th></tr></thead>
+                        <tbody>
+                            <tr><td>Fahrenheit</td><td>Celsius</td><td><span class="factor-cell">(°F − 32) × 5/9</span></td></tr>
+                            <tr><td>Celsius</td><td>Fahrenheit</td><td><span class="factor-cell">(°C × 9/5) + 32</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONVERTERS SECTION -->
+        <section id="converters">
+            <h2>Interactive Converters</h2>
+            <p class="section-desc">Real-time calculation tools.</p>
+            <div class="converter-grid">
+                
+                <!-- Length -->
+                <div class="converter-card">
+                    <div class="conv-title">Length <span class="swap-icon" onclick="swapUnits('len')">⇄</span></div>
+                    <div class="input-group">
+                        <label>Value</label>
+                        <input type="number" id="len-val" class="custom-input" oninput="convert('length')" placeholder="0">
+                    </div>
+                    <div class="input-group">
+                        <label>From</label>
+                        <select id="len-from" class="custom-select" onchange="convert('length')">
+                            <option value="m">Meters</option>
+                            <option value="km">Kilometers</option>
+                            <option value="cm">Centimeters</option>
+                            <option value="mm">Millimeters</option>
+                            <option value="in">Inches</option>
+                            <option value="ft">Feet</option>
+                            <option value="yd">Yards</option>
+                            <option value="mi">Miles</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>To</label>
+                        <select id="len-to" class="custom-select" onchange="convert('length')">
+                            <option value="m" selected>Meters</option>
+                            <option value="km">Kilometers</option>
+                            <option value="cm">Centimeters</option>
+                            <option value="mm">Millimeters</option>
+                            <option value="in">Inches</option>
+                            <option value="ft">Feet</option>
+                            <option value="yd">Yards</option>
+                            <option value="mi">Miles</option>
+                        </select>
+                    </div>
+                    <div class="result-display">
+                        <button class="copy-btn" onclick="copyResult('len-res')">Copy</button>
+                        <div id="len-res" class="result-value">0</div>
+                        <div class="result-unit">Result</div>
+                    </div>
+                </div>
+
+                <!-- Area -->
+                <div class="converter-card">
+                    <div class="conv-title">Area <span class="swap-icon" onclick="swapUnits('area')">⇄</span></div>
+                    <div class="input-group">
+                        <label>Value</label>
+                        <input type="number" id="area-val" class="custom-input" oninput="convert('area')" placeholder="0">
+                    </div>
+                    <div class="input-group">
+                        <label>From</label>
+                        <select id="area-from" class="custom-select" onchange="convert('area')">
+                            <option value="sqm">Square Meters</option>
+                            <option value="sqkm">Square Kilometers</option>
+                            <option value="sqft">Square Feet</option>
+                            <option value="sqyd">Square Yards</option>
+                            <option value="sqin">Square Inches</option>
+                            <option value="ac">Acres</option>
+                            <option value="ha">Hectares</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>To</label>
+                        <select id="area-to" class="custom-select" onchange="convert('area')">
+                            <option value="sqm">Square Meters</option>
+                            <option value="sqkm" selected>Square Kilometers</option>
+                            <option value="sqft">Square Feet</option>
+                            <option value="sqyd">Square Yards</option>
+                            <option value="sqin">Square Inches</option>
+                            <option value="ac">Acres</option>
+                            <option value="ha">Hectares</option>
+                        </select>
+                    </div>
+                    <div class="result-display">
+                        <button class="copy-btn" onclick="copyResult('area-res')">Copy</button>
+                        <div id="area-res" class="result-value">0</div>
+                        <div class="result-unit">Result</div>
+                    </div>
+                </div>
+
+                <!-- Volume -->
+                <div class="converter-card">
+                    <div class="conv-title">Volume <span class="swap-icon" onclick="swapUnits('vol')">⇄</span></div>
+                    <div class="input-group">
+                        <label>Value</label>
+                        <input type="number" id="vol-val" class="custom-input" oninput="convert('volume')" placeholder="0">
+                    </div>
+                    <div class="input-group">
+                        <label>From</label>
+                        <select id="vol-from" class="custom-select" onchange="convert('volume')">
+                            <option value="l">Liters</option>
+                            <option value="ml">Milliliters</option>
+                            <option value="gal">Gallons (US)</option>
+                            <option value="oz">Fluid Ounces (US)</option>
+                            <option value="cum">Cubic Meters</option>
+                            <option value="cuf">Cubic Feet</option>
+                            <option value="cuyd">Cubic Yards</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>To</label>
+                        <select id="vol-to" class="custom-select" onchange="convert('volume')">
+                            <option value="l" selected>Liters</option>
+                            <option value="ml">Milliliters</option>
+                            <option value="gal">Gallons (US)</option>
+                            <option value="oz">Fluid Ounces (US)</option>
+                            <option value="cum">Cubic Meters</option>
+                            <option value="cuf">Cubic Feet</option>
+                            <option value="cuyd">Cubic Yards</option>
+                        </select>
+                    </div>
+                    <div class="result-display">
+                        <button class="copy-btn" onclick="copyResult('vol-res')">Copy</button>
+                        <div id="vol-res" class="result-value">0</div>
+                        <div class="result-unit">Result</div>
+                    </div>
+                </div>
+
+                <!-- Mass -->
+                <div class="converter-card">
+                    <div class="conv-title">Mass <span class="swap-icon" onclick="swapUnits('mass')">⇄</span></div>
+                    <div class="input-group">
+                        <label>Value</label>
+                        <input type="number" id="mass-val" class="custom-input" oninput="convert('mass')" placeholder="0">
+                    </div>
+                    <div class="input-group">
+                        <label>From</label>
+                        <select id="mass-from" class="custom-select" onchange="convert('mass')">
+                            <option value="kg">Kilograms</option>
+                            <option value="g">Grams</option>
+                            <option value="mg">Milligrams</option>
+                            <option value="lb">Pounds</option>
+                            <option value="oz">Ounces</option>
+                            <option value="t">Metric Ton (Mg)</option>
+                            <option value="st">Short Ton</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>To</label>
+                        <select id="mass-to" class="custom-select" onchange="convert('mass')">
+                            <option value="kg">Kilograms</option>
+                            <option value="g">Grams</option>
+                            <option value="mg">Milligrams</option>
+                            <option value="lb">Pounds</option>
+                            <option value="oz">Ounces</option>
+                            <option value="t" selected>Metric Ton (Mg)</option>
+                            <option value="st">Short Ton</option>
+                        </select>
+                    </div>
+                    <div class="result-display">
+                        <button class="copy-btn" onclick="copyResult('mass-res')">Copy</button>
+                        <div id="mass-res" class="result-value">0</div>
+                        <div class="result-unit">Result</div>
+                    </div>
+                </div>
+
+                <!-- Temperature -->
+                <div class="converter-card">
+                    <div class="conv-title">Temperature <span class="swap-icon" onclick="swapUnits('temp')">⇄</span></div>
+                    <div class="input-group">
+                        <label>Value</label>
+                        <input type="number" id="temp-val" class="custom-input" oninput="convert('temp')" placeholder="0">
+                    </div>
+                    <div class="input-group">
+                        <label>From</label>
+                        <select id="temp-from" class="custom-select" onchange="convert('temp')">
+                            <option value="c">Celsius</option>
+                            <option value="f">Fahrenheit</option>
+                            <option value="k">Kelvin</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>To</label>
+                        <select id="temp-to" class="custom-select" onchange="convert('temp')">
+                            <option value="c">Celsius</option>
+                            <option value="f" selected>Fahrenheit</option>
+                            <option value="k">Kelvin</option>
+                        </select>
+                    </div>
+                    <div class="result-display">
+                        <button class="copy-btn" onclick="copyResult('temp-res')">Copy</button>
+                        <div id="temp-res" class="result-value">0</div>
+                        <div class="result-unit">Result</div>
+                    </div>
+                </div>
+
+                <!-- Currency -->
+                <div class="converter-card">
+                    <div class="conv-title">Currency <span class="swap-icon" onclick="swapUnits('curr')">⇄</span></div>
+                    <div class="input-group">
+                        <label>Value</label>
+                        <input type="number" id="curr-val" class="custom-input" oninput="convert('currency')" placeholder="0">
+                    </div>
+                    <div class="input-group">
+                        <label>From</label>
+                        <select id="curr-from" class="custom-select" onchange="convert('currency')">
+                            <option value="USD">US Dollar (USD)</option>
+                            <option value="EUR">Euro (EUR)</option>
+                            <option value="GBP">British Pound (GBP)</option>
+                            <option value="JPY">Japanese Yen (JPY)</option>
+                            <option value="CAD">Canadian Dollar (CAD)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>To</label>
+                        <select id="curr-to" class="custom-select" onchange="convert('currency')">
+                            <option value="USD">US Dollar (USD)</option>
+                            <option value="EUR" selected>Euro (EUR)</option>
+                            <option value="GBP">British Pound (GBP)</option>
+                            <option value="JPY">Japanese Yen (JPY)</option>
+                            <option value="CAD">Canadian Dollar (CAD)</option>
+                        </select>
+                    </div>
+                    <div class="result-display">
+                        <button class="copy-btn" onclick="copyResult('curr-res')">Copy</button>
+                        <div id="curr-res" class="result-value">0</div>
+                        <div class="result-unit">Result</div>
+                    </div>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); text-align: center; margin-top: 10px;">* Approximate market rates</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- LEARN SECTION -->
+        <section id="learn">
+            <h2>History of Measurement</h2>
+            <p class="section-desc">From the length of a foot to the speed of light.</p>
+            
+            <div class="article-layout">
+                <article class="article-item">
+                    <div class="article-header">
+                        <h3>Origin of Units</h3>
+                    </div>
+                    <div class="article-body">
+                        <p>Measurement is one of the oldest human activities, born out of the need to quantify the world for trade, construction, and agriculture. Early systems were based on the human body (the length of a foot, the span of a hand) or natural elements (grains of wheat for weight).</p>
+                        <p>However, these units varied wildly from region to region. A "foot" in one village might be different in the next. This inconsistency hindered trade and scientific progress. The drive for standardization led to the creation of the Metric System during the French Revolution in the late 18th century, designed to be universal and based on decimal systems.</p>
+                    </div>
+                </article>
+
+                <article class="article-item">
+                    <div class="article-header">
+                        <h3>The SI System</h3>
+                    </div>
+                    <div class="article-body">
+                        <p>The <strong>International System of Units (SI)</strong>, abbreviated from the French *Système international d'unités*, is the modern form of the metric system. It is the only system of measurement with an official status in nearly every country in the world.</p>
+                        <p>Established in 1960, the SI system defines seven base units from which all other units of measurement are derived. These include the meter (length), kilogram (mass), second (time), ampere (electric current), kelvin (temperature), mole (amount of substance), and candela (luminous intensity).</p>
+                    </div>
+                </article>
+
+                <article class="article-item">
+                    <div class="article-header">
+                        <h3>The Meter: Past and Present</h3>
+                    </div>
+                    <div class="article-body">
+                        <p>The meter was originally defined in 1793 as one ten-millionth of the distance from the equator to the North Pole along a great circle. This definition was later refined based on a physical prototype bar made of platinum-iridium.</p>
+                        <p>Today, the definition is based on the constants of nature. Since 1983, the meter is defined as the length of the path traveled by light in vacuum during a time interval of 1/299,792,458 of a second. This makes it incredibly precise and unchangeable.</p>
+                    </div>
+                </article>
+
+                <article class="article-item">
+                    <div class="article-header">
+                        <h3>Traditional U.S. Units</h3>
+                    </div>
+                    <div class="article-body">
+                        <p>The United States Customary System (USCS) is historically derived from the English units used in the British Empire before the UK switched to the metric system. While similar to Imperial units, there are distinct differences, particularly in volume measurements (e.g., a US liquid gallon is smaller than an Imperial gallon).</p>
+                        <p>Despite the adoption of the metric system for science and international trade, US customary units remain the standard for everyday consumer use and in many industrial regulations within the United States.</p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- FAQ SECTION -->
+        <section id="faq">
+            <h2>Frequently Asked Questions</h2>
+            <div style="max-width: 800px;">
+                <details class="faq-item">
+                    <summary>How do I enter numbers in Scientific Notation?</summary>
+                    <div class="faq-answer">
+                        Scientific notation is a way of expressing numbers that are too large or too small. In our interactive converters, you can enter standard decimal numbers (e.g., 1500). If you need to enter a very specific scientific notation manually, you typically use the format "1.5e3" (which means 1.5 times 10 to the power of 3).
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>What is a knot? What is a nautical mile?</summary>
+                    <div class="faq-answer">
+                        A <strong>nautical mile</strong> is a unit of measurement used in maritime and air navigation. It is based on the circumference of the Earth and is equal to one minute of latitude. It is approximately 1.852 kilometers or 1.1508 statute miles.<br><br>
+                        A <strong>knot</strong> is a unit of speed equal to one nautical mile per hour. It is used to measure the speed of ships and aircraft.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>What about rainfall? How do I convert between inches of rain and millimeters?</summary>
+                    <div class="faq-answer">
+                        Rainfall is a measure of depth (volume per unit area). To convert rainfall from inches to millimeters, multiply the inches by 25.4. For example, 1 inch of rain is equal to 25.4 mm of rain. This uses the standard length conversion factor.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>What is the difference between the long ton, short ton, and metric ton?</summary>
+                    <div class="faq-answer">
+                        <ul>
+                            <li><strong>Short Ton:</strong> Used primarily in the US. It equals 2,000 pounds (approx 907.18 kg).</li>
+                            <li><strong>Long Ton:</strong> Used historically in the UK (Imperial system). It equals 2,240 pounds (approx 1,016.05 kg).</li>
+                            <li><strong>Metric Ton (Tonne):</strong> Used in the metric system. It equals 1,000 kilograms (approx 2,204.62 pounds).</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>At what temperature are Celsius and Fahrenheit the same?</summary>
+                    <div class="faq-answer">
+                        The Celsius and Fahrenheit scales intersect at exactly -40 degrees. Therefore, -40°C is equal to -40°F.
+                    </div>
+                </details>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast">Result copied to clipboard!</div>
+
+    <script>
+        // --- PRELOADER LOGIC ---
+        window.addEventListener('load', () => {
+            const preloader = document.getElementById('preloader');
+            // Wait for animation to complete (3.5s animation + buffer)
+            setTimeout(() => {
+                preloader.classList.add('hidden');
+                document.body.classList.add('loaded');
+            }, 3600);
+        });
+
+        // --- BACKGROUND ANIMATION LOGIC ---
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.radius = Math.random() * 1.5 + 1;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 255, 157, 0.4)';
+                ctx.fill();
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+
+                this.draw();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const numParticles = Math.floor((canvas.width * canvas.height) / 9000);
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function connectParticles() {
+            let opacityValue = 1;
+            for (let a = 0; a < particles.length; a++) {
+                for (let b = a; b < particles.length; b++) {
+                    let distance = ((particles[a].x - particles[b].x) * (particles[a].x - particles[b].x))
+                                 + ((particles[a].y - particles[b].y) * (particles[a].y - particles[b].y));
+
+                    if (distance < 20000) {
+                        opacityValue = 1 - (distance / 20000);
+                        ctx.strokeStyle = `rgba(0, 255, 157, ${opacityValue * 0.15})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[a].x, particles[a].y);
+                        ctx.lineTo(particles[b].x, particles[b].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            connectParticles();
+            particles.forEach(p => p.update());
+            requestAnimationFrame(animateParticles);
+        }
+
+        initParticles();
+        animateParticles();
+        window.addEventListener('resize', initParticles);
+
+
+        // --- NAVIGATION LOGIC ---
+        function navigateTo(sectionId) {
+            document.querySelectorAll('main section').forEach(sec => {
+                sec.classList.remove('active-section');
+            });
+            document.getElementById(sectionId).classList.add('active-section');
+
+            document.querySelectorAll('nav a').forEach(link => {
+                link.classList.remove('active');
+            });
+            
+            const activeLink = Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('onclick').includes(sectionId));
+            if(activeLink) activeLink.classList.add('active');
+
+            document.getElementById('nav-list').classList.remove('show');
+            window.scrollTo(0,0);
+        }
+
+        function toggleMenu() {
+            document.getElementById('nav-list').classList.toggle('show');
+        }
+
+        // --- UTILITIES ---
+        function showToast(msg) {
+            const x = document.getElementById("toast");
+            x.innerText = msg || "Result copied to clipboard!";
+            x.className = "show";
+            setTimeout(function(){ x.className = x.className.replace("show", ""); }, 3000);
+        }
+
+        function copyResult(elementId) {
+            const text = document.getElementById(elementId).innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast();
+            });
+        }
+
+        function swapUnits(prefix) {
+            const fromEl = document.getElementById(prefix + '-from');
+            const toEl = document.getElementById(prefix + '-to');
+            const temp = fromEl.value;
+            fromEl.value = toEl.value;
+            toEl.value = temp;
+            
+            const typeMap = {'len':'length', 'area':'area', 'vol':'volume', 'mass':'mass', 'temp':'temp', 'curr':'currency'};
+            convert(typeMap[prefix]);
+        }
+
+        // --- HERO INTERACTION ---
+        function heroConvert() {
+            const val = parseFloat(document.getElementById('hero-m-val').value);
+            const resEl = document.getElementById('hero-ft-res');
+            if(isNaN(val)) {
+                resEl.innerText = "0";
+                return;
+            }
+            // Meters to Feet
+            const result = val * 3.28084;
+            resEl.innerText = formatNumber(result);
+        }
+
+        const facts = [
+            "The meter was originally defined as one ten-millionth of the distance from the equator to the North Pole.",
+            "A 'jiffy' is an actual unit of time. It is 1/100th of a second.",
+            "The largest unit of length is the 'megaparsec', used in astronomy.",
+            "One nautical mile is based on the circumference of the Earth.",
+            "The SI unit of mass, the kilogram, is the only base unit still defined by a physical object.",
+            "The speed of light is exactly 299,792,458 meters per second.",
+            "Temperature scales: At -40 degrees, Celsius and Fahrenheit are the same.",
+            "The 'hand' is a unit of length used to measure horses, equal to 4 inches.",
+            "A 'stone' is a unit of mass equal to 14 pounds, used in the UK for body weight."
+        ];
+
+        function newFact() {
+            const factEl = document.getElementById('fact-text');
+            let current = factEl.innerText;
+            let newFact = current;
+            // Ensure we get a different fact
+            while(newFact === current) {
+                newFact = facts[Math.floor(Math.random() * facts.length)];
+            }
+            factEl.innerText = newFact;
+        }
+
+        // --- MAIN CONVERSION LOGIC ---
+        const conversionData = {
+            length: {
+                base: 'm',
+                rates: { 'm': 1, 'km': 0.001, 'cm': 100, 'mm': 1000, 'in': 39.3701, 'ft': 3.28084, 'yd': 1.09361, 'mi': 0.000621371 }
+            },
+            area: {
+                base: 'sqm',
+                rates: { 'sqm': 1, 'sqkm': 0.000001, 'sqft': 10.7639, 'sqyd': 1.19599, 'sqin': 1550.00, 'ac': 0.000247105, 'ha': 0.0001 }
+            },
+            volume: {
+                base: 'l',
+                rates: { 'l': 1, 'ml': 1000, 'gal': 0.264172, 'oz': 33.814, 'cum': 0.001, 'cuf': 0.0353147, 'cuyd': 0.00130795 }
+            },
+            mass: {
+                base: 'kg',
+                rates: { 'kg': 1, 'g': 1000, 'mg': 1000000, 'lb': 2.20462, 'oz': 35.274, 't': 0.001, 'st': 0.00110231 }
+            },
+            currency: {
+                base: 'USD',
+                rates: { 'USD': 1, 'EUR': 0.92, 'GBP': 0.79, 'JPY': 150.50, 'CAD': 1.36 }
+            }
+        };
+
+        function convert(type) {
+            let val, from, to, result, resId;
+            
+            if (type === 'temp') {
+                val = parseFloat(document.getElementById('temp-val').value);
+                from = document.getElementById('temp-from').value;
+                to = document.getElementById('temp-to').value;
+                result = convertTemperature(val, from, to);
+                resId = 'temp-res';
+            } else {
+                const valId = type === 'currency' ? 'curr-val' : 
+                               type === 'length' ? 'len-val' :
+                               type === 'area' ? 'area-val' :
+                               type === 'volume' ? 'vol-val' : 'mass-val';
+                
+                const fromId = type === 'currency' ? 'curr-from' : type + '-from';
+                const toId = type === 'currency' ? 'curr-to' : type + '-to';
+
+                val = parseFloat(document.getElementById(valId).value);
+                from = document.getElementById(fromId).value;
+                to = document.getElementById(toId).value;
+                resId = type === 'currency' ? 'curr-res' : type + '-res';
+
+                if(isNaN(val)) {
+                    document.getElementById(resId).innerText = "0";
+                    return;
+                }
+
+                const rates = conversionData[type].rates;
+                const baseVal = val / rates[from];
+                result = baseVal * rates[to];
+            }
+
+            if(type === 'currency') {
+                document.getElementById(resId).innerText = to + " " + formatNumber(result);
+            } else {
+                document.getElementById(resId).innerText = formatNumber(result);
+            }
+        }
+
+        function convertTemperature(val, from, to) {
+            let celsius;
+            if (from === 'c') celsius = val;
+            else if (from === 'f') celsius = (val - 32) * 5/9;
+            else if (from === 'k') celsius = val - 273.15;
+
+            let res;
+            if (to === 'c') res = celsius;
+            else if (to === 'f') res = (celsius * 9/5) + 32;
+            else if (to === 'k') res = celsius + 273.15;
+
+            return isNaN(res) ? 0 : res;
+        }
+
+        function formatNumber(num) {
+            return parseFloat(num.toFixed(6));
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            convert('length');
+            heroConvert();
+        }
+    </script>
+</body>
+</html>
